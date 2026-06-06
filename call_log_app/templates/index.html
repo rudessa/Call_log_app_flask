@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Журнал звонков</title>
+<link href="https://fonts.googleapis.com/css2?family=Styrene+A:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange:    #d97757;
+    --orange-lt: #fdf0eb;
+    --orange-md: #f5d0c0;
+    --orange-dk: #b85c3a;
+    --bg:        #fafaf9;
+    --surface:   #ffffff;
+    --border:    rgba(0,0,0,.09);
+    --border-md: rgba(0,0,0,.14);
+    --text:      #1a1915;
+    --muted:     #7a7772;
+    --muted-lt:  #c4c1bc;
+    --green:     #2d7d52;
+    --green-lt:  #e8f5ee;
+    --red:       #c0392b;
+    --red-lt:    #fdecea;
+    --blue:      #2c65a0;
+    --blue-lt:   #e8f0f9;
+    --r:         8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .wrapper { max-width: 1280px; margin: 0 auto; padding: 0 28px 64px; }
+
+  /* Header */
+  header {
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--orange);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+  h1 { font-size: 16px; font-weight: 500; letter-spacing: -.01em; color: var(--text); }
+  .header-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 24px 0 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: var(--text); }
+  .stat-card.s-orange .stat-value { color: var(--orange); }
+  .stat-card.s-green  .stat-value { color: var(--green); }
+  .stat-card.s-blue   .stat-value { color: var(--blue); }
+  .stat-card.s-red    .stat-value { color: var(--red); }
+  .stat-dur .stat-value { font-size: 15px; font-weight: 500; padding-top: 4px; color: var(--muted); }
+
+  /* Filters */
+  .filters-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 152px 152px 1fr 172px auto auto;
+    gap: 10px;
+    align-items: end;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  .field input, .field select {
+    width: 100%;
+    height: 36px;
+    background: var(--bg);
+    border: 1px solid var(--border-md);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    padding: 0 10px;
+    outline: none;
+    transition: border-color .15s;
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(217,119,87,.12);
+  }
+
+  .btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border-md);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .btn-primary:hover { background: var(--orange-dk); border-color: var(--orange-dk); }
+  .btn-ghost { background: var(--surface); color: var(--muted); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border-md); background: var(--bg); }
+  .btn-export { background: var(--surface); color: var(--text); }
+  .btn-export:hover { background: var(--bg); }
+
+  /* Table */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-count { font-size: 13px; color: var(--muted); }
+  .table-count strong { color: var(--text); font-weight: 500; }
+  .toolbar-right { display: flex; align-items: center; gap: 12px; }
+  .per-page { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .per-page select {
+    height: 28px;
+    background: var(--bg);
+    border: 1px solid var(--border-md);
+    border-radius: 5px;
+    color: var(--text);
+    font-size: 12px;
+    padding: 0 6px;
+    outline: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  col.c-id   { width: 52px; }
+  col.c-dt   { width: 148px; }
+  col.c-num  { width: 160px; }
+  col.c-name { width: auto; }
+  col.c-type { width: 110px; }
+  col.c-dur  { width: 100px; }
+
+  thead th {
+    text-align: left;
+    padding: 9px 14px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--orange-lt); }
+  tbody td { padding: 9px 14px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .col-id   { color: var(--muted-lt); font-size: 11px; }
+  .col-dt   { color: var(--muted); font-size: 12px; }
+  .col-num  { color: var(--orange-dk); font-size: 12px; font-weight: 500; }
+  .col-name { color: var(--text); }
+  .col-dur  { color: var(--muted); font-size: 12px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+  .badge-in  { background: var(--green-lt); color: var(--green); }
+  .badge-in  .badge-dot { background: var(--green); }
+  .badge-out { background: var(--blue-lt);  color: var(--blue);  }
+  .badge-out .badge-dot { background: var(--blue); }
+  .badge-mis { background: var(--red-lt);   color: var(--red);   }
+  .badge-mis .badge-dot { background: var(--red); }
+
+  /* Pagination */
+  .pagination {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    justify-content: center;
+  }
+  .pag-btn {
+    min-width: 30px; height: 30px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .12s;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+  .pag-btn:hover:not(:disabled) { background: var(--bg); border-color: var(--border-md); color: var(--text); }
+  .pag-btn.active { background: var(--orange); color: #fff; border-color: var(--orange); font-weight: 500; }
+  .pag-btn:disabled { opacity: .35; cursor: default; }
+  .pag-gap { font-size: 12px; color: var(--muted-lt); padding: 0 2px; }
+
+  /* Loading / empty */
+  .state-row td { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 13px; }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid var(--border-md);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: spin .65s linear infinite;
+    margin-right: 6px; vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 1050px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .filters-bar { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 680px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .filters-bar { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/><circle cx="7" cy="5" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="7" cy="19" r="2"/></svg>
+      </div>
+      <div>
+        <h1>Журнал звонков</h1>
+        <div class="header-sub">Система учёта телефонных переговоров</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-card s-orange">
+      <div class="stat-label">Всего звонков</div>
+      <div class="stat-value" id="s-total">—</div>
+    </div>
+    <div class="stat-card s-green">
+      <div class="stat-label">Входящие</div>
+      <div class="stat-value" id="s-incoming">—</div>
+    </div>
+    <div class="stat-card s-blue">
+      <div class="stat-label">Исходящие</div>
+      <div class="stat-value" id="s-outgoing">—</div>
+    </div>
+    <div class="stat-card s-red">
+      <div class="stat-label">Пропущенные</div>
+      <div class="stat-value" id="s-missed">—</div>
+    </div>
+    <div class="stat-card stat-dur">
+      <div class="stat-label">Общая длительность</div>
+      <div class="stat-value" id="s-duration">—</div>
+    </div>
+  </div>
+
+  <div class="filters-bar">
+    <div class="field">
+      <label>Дата с</label>
+      <input type="date" id="f-from" value="2025-01-01">
+    </div>
+    <div class="field">
+      <label>Дата по</label>
+      <input type="date" id="f-to" value="2025-06-01">
+    </div>
+    <div class="field">
+      <label>Абонент</label>
+      <select id="f-number">
+        <option value="">Все абоненты</option>
+        {% for num in numbers %}
+        <option value="{{ num }}">{{ num }} — {{ subscribers[num] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>Тип звонка</label>
+      <select id="f-type">
+        <option value="">Все типы</option>
+        <option value="Входящий">Входящий</option>
+        <option value="Исходящий">Исходящий</option>
+        <option value="Пропущенный">Пропущенный</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="search()">Найти</button>
+    <button class="btn btn-ghost" onclick="reset()">Сброс</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-toolbar">
+      <div class="table-count">Найдено: <strong id="t-count">—</strong> записей</div>
+      <div class="toolbar-right">
+        <div class="per-page">
+          Строк на странице:
+          <select id="per-page" onchange="search()">
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+        <button class="btn btn-export" onclick="exportCSV()">Экспорт CSV</button>
+      </div>
+    </div>
+
+    <table>
+      <colgroup>
+        <col class="c-id"><col class="c-dt">
+        <col class="c-num"><col class="c-name">
+        <col class="c-num"><col class="c-name">
+        <col class="c-type"><col class="c-dur">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Дата и время</th>
+          <th>Звонящий</th>
+          <th>Имя</th>
+          <th>Принимающий</th>
+          <th>Имя</th>
+          <th>Тип</th>
+          <th>Длительность</th>
+        </tr>
+      </thead>
+      <tbody id="call-tbody">
+        <tr class="state-row"><td colspan="8"><span class="spinner"></span> Загрузка данных...</td></tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+</div>
+<script>
+let currentPage = 1;
+
+function getFilters() {
+  return {
+    date_from: document.getElementById('f-from').value,
+    date_to:   document.getElementById('f-to').value,
+    number:    document.getElementById('f-number').value,
+    call_type: document.getElementById('f-type').value,
+    per_page:  document.getElementById('per-page').value,
+  };
+}
+
+async function search(page = 1) {
+  currentPage = page;
+  const params = new URLSearchParams({ ...getFilters(), page });
+  document.getElementById('call-tbody').innerHTML =
+    '<tr class="state-row"><td colspan="8"><span class="spinner"></span> Загрузка...</td></tr>';
+  document.getElementById('pagination').innerHTML = '';
+  try {
+    const data = await fetch('/api/calls?' + params).then(r => r.json());
+    renderStats(data.stats);
+    renderTable(data.rows);
+    renderPagination(data.page, data.total_pages);
+    document.getElementById('t-count').textContent = data.total.toLocaleString('ru');
+  } catch(e) {
+    document.getElementById('call-tbody').innerHTML =
+      '<tr class="state-row"><td colspan="8">Ошибка загрузки данных</td></tr>';
+  }
+}
+
+function renderStats(s) {
+  document.getElementById('s-total').textContent    = s.total.toLocaleString('ru');
+  document.getElementById('s-incoming').textContent = s.incoming.toLocaleString('ru');
+  document.getElementById('s-outgoing').textContent = s.outgoing.toLocaleString('ru');
+  document.getElementById('s-missed').textContent   = s.missed.toLocaleString('ru');
+  document.getElementById('s-duration').textContent  = s.total_duration;
+}
+
+function badge(type) {
+  const m = {
+    'Входящий':    '<span class="badge badge-in"><span class="badge-dot"></span>Входящий</span>',
+    'Исходящий':   '<span class="badge badge-out"><span class="badge-dot"></span>Исходящий</span>',
+    'Пропущенный': '<span class="badge badge-mis"><span class="badge-dot"></span>Пропущенный</span>',
+  };
+  return m[type] || type;
+}
+
+function renderTable(rows) {
+  if (!rows.length) {
+    document.getElementById('call-tbody').innerHTML =
+      '<tr class="state-row"><td colspan="8">Записи не найдены. Измените параметры фильтрации.</td></tr>';
+    return;
+  }
+  document.getElementById('call-tbody').innerHTML = rows.map(r => `
+    <tr>
+      <td class="col-id">${r.id}</td>
+      <td class="col-dt">${r.datetime}</td>
+      <td class="col-num">${r.caller}</td>
+      <td class="col-name">${r.caller_name}</td>
+      <td class="col-num">${r.receiver}</td>
+      <td class="col-name">${r.receiver_name}</td>
+      <td>${badge(r.type)}</td>
+      <td class="col-dur">${r.duration}</td>
+    </tr>`).join('');
+}
+
+function renderPagination(page, total) {
+  const el = document.getElementById('pagination');
+  if (total <= 1) { el.innerHTML = ''; return; }
+  const btn = (label, p, active, disabled) =>
+    `<button class="pag-btn${active?' active':''}" ${disabled?'disabled':''} onclick="search(${p})">${label}</button>`;
+  let h = btn('←', page-1, false, page===1);
+  const r = 2, pages = new Set([1, total]);
+  for (let i=Math.max(1,page-r); i<=Math.min(total,page+r); i++) pages.add(i);
+  let prev=null;
+  for (const p of [...pages].sort((a,b)=>a-b)) {
+    if (prev && p-prev>1) h += '<span class="pag-gap">…</span>';
+    h += btn(p, p, p===page, false);
+    prev = p;
+  }
+  h += btn('→', page+1, false, page===total);
+  el.innerHTML = h;
+}
+
+function reset() {
+  document.getElementById('f-from').value='2025-01-01';
+  document.getElementById('f-to').value='2025-06-01';
+  document.getElementById('f-number').value='';
+  document.getElementById('f-type').value='';
+  search(1);
+}
+
+function exportCSV() {
+  window.location.href = '/api/export?' + new URLSearchParams(getFilters());
+}
+
+document.getElementById('f-number').addEventListener('change', () => search());
+document.getElementById('f-type').addEventListener('change', () => search());
+['f-from','f-to'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => e.key==='Enter' && search())
+);
+
+search(1);
+</script>
+</body>
+</html>
